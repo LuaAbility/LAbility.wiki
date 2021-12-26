@@ -1,4 +1,3 @@
-## 전역 Globals
 해당 문서에서는 전역 Globals의 사용법을 알려드립니다.
 
 ### require
