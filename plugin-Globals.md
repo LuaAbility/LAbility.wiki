@@ -1,4 +1,3 @@
-## plugin Globals
 해당 문서에서는 plugin Globals의 사용법을 알려드립니다.
 plugin Globals은 하위 함수들이 플러그인과 관련된 내용으로 구성되어있습니다.
 ```lua
