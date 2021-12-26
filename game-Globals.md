@@ -1,0 +1,225 @@
+## game Globals
+해당 문서에서는 game Globals의 사용법을 알려드립니다.
+game Globals은 하위 함수들이 게임과 관련된 내용으로 구성되어있습니다.
+```lua
+game.{함수}(인자1, 인자2, 인자3, ...)
+```
+
+### getAbilityList
+getAbilityList는 현재 플러그인이 불러온 능력 리스트를 가져옵니다.\
+원본값으로 가져오기 때문에, util Globals의 getTableFromList를 통해 변환해야합니다.
+```lua
+abilityList = util.getTableFromList(game.getAbilityList())
+```
+
+### getPlayers
+getPlayers는 현재 생존한 플레이어들을 가져옵니다.\
+원본값으로 가져오기 때문에, util Globals의 getTableFromList를 통해 변환해야합니다.
+```lua
+players = util.getTableFromList(game.getPlayers())
+```
+
+### getAllPlayers
+getAllPlayers는 LAbility 게임에 참여하는 모든 플레이어들을 가져옵니다.\
+원본값으로 가져오기 때문에, util Globals의 getTableFromList를 통해 변환해야합니다.
+```lua
+players = util.getTableFromList(game.getAllPlayers())
+```
+
+### getPlayer
+getPlayer는 Bukkit API의 Player를 LAbility의 Player로 변환합니다.
+```lua
+function playerDead(ability, event)
+  player = game.getPlayer(event.getEntity())
+end
+```
+
+### checkCooldown
+checkCooldown는 능력 발동을 확인 하고, 재사용 대기시간을 관리하는 중요한 함수입니다.
+
+인자 값
+1. 재사용 대기시간 적용 대상 플레이어
+2. 재사용 대기시간 적용 대상 플레이어의 능력
+3. 재사용 대기시간 적용 액티브 함수의 순서
+```lua
+local effect = import("$.potion.PotionEffectType")
+	
+plugin.registerEvent(abilityData, "PlayerItemConsumeEvent", 0, function(a, e)
+  if e:getItem():getType():toString() == "COOKED_PORKCHOP" or e:getItem():getType():toString() == "PORKCHOP" then
+    if game.checkCooldown(e:getPlayer(), a, 0) then
+      e:getPlayer():addPotionEffect(newInstance("$.potion.PotionEffect", {effect.BLINDNESS, 100, 0}))
+    end
+  end
+end)
+	
+plugin.registerEvent(abilityData, "PlayerInteractEvent", 2000, function(a, e)
+  if e:getAction():toString() == "RIGHT_CLICK_AIR" or e:getAction():toString() == "RIGHT_CLICK_BLOCK" then
+    if e:getItem() ~= nil then
+      if game.isAbilityItem(e:getItem(), "CARROT_ON_A_STICK") then
+        if game.checkCooldown(e:getPlayer(), a, 1) then
+          e:getPlayer():addPotionEffect(newInstance("$.potion.PotionEffect", {effect.SPEED, 800, 0}))
+        end
+      end
+    end
+  end
+end)
+```
+
+### changeAbility
+changeAbility는 플레이어의 능력을 변경하는 함수입니다.
+
+인자 값
+1. 대상 플레이어
+2. 대상 플레이어의 변경할 능력
+3. 추가할 능력의 ID
+4. 대상 플레이어의 모든 능력 제거 여부
+```lua
+function playerDead(ability, event)
+  local damageEvent = e:getEntity():getLastDamageCause()
+  local damager = damageEvent:getDamager()
+  if damager:getType():toString() == "PLAYER"
+    game.changeAbility(damager, a, "LA-MW-015", true)
+  end
+end
+```
+
+### removeAbility
+removeAbility는 플레이어의 능력을 제거하는 함수입니다.
+
+인자 값
+1. 대상 플레이어
+2. 대상 플레이어의 제거할 능력
+3. 대상 플레이어의 모든 능력 제거 여부
+```lua
+function playerDead(ability, event)
+  local damageEvent = e:getEntity():getLastDamageCause()
+  local damager = damageEvent:getDamager()
+  local playerAbilities = util.getTableFromList(plugin.getPlayer(damager):getAbility())
+  if damager:getType():toString() == "PLAYER"
+    game.removeAbility(damager, playerAbilities[1], false)
+  end
+end
+```
+
+### addAbility
+addAbility는 플레이어의 능력을 추가하는 함수입니다.
+
+인자 값
+1. 대상 플레이어
+2. 추가할 능력의 ID
+```lua
+function playerDead(ability, event)
+  local damageEvent = e:getEntity():getLastDamageCause()
+  local damager = damageEvent:getDamager()
+  local playerAbilities = util.getTableFromList(plugin.getPlayer(damager):getAbility())
+  if damager:getType():toString() == "PLAYER"
+    game.addAbility(damager, "LA-MW-015")
+  end
+end
+```
+
+### hasAbility
+hasAbility는 플레이어가 능력을 보유 중인지 확인하는 함수입니다.
+
+인자 값
+1. 대상 플레이어
+2. 체크할 능력의 ID
+```lua
+local players = util.getTableFromList(plugin.getPlayers())
+for 1 = 1, #players do
+  if game.hasAbility(players[i], "LA-BOMB") then game.eliminatePlayer(players[i]:getPlayer())
+end
+```
+
+### getPlayerAbility
+getPlayerAbility는 플레이어의 능력 리스트를 가져옵니다.\
+원본값으로 가져오기 때문에, util Globals의 getTableFromList를 통해 변환해야합니다.
+
+인자 값
+1. 대상 플레이어
+```lua
+function playerDead(ability, event)
+  local abilityList = util.getTableFromList(game.getPlayerAbility())
+end
+```
+
+### sendMessage
+sendMessage는 플레이어에게 메세지를 전달합니다.
+
+인자 값
+1. 대상 플레이어
+2. 텍스트
+```lua
+function playerHit(ability, event)
+  local damagee = damageEvent:getEntity()
+  if damagee:getType():toString() == "PLAYER"
+    game.sendMessage(damagee, "아야!")
+  end
+end
+```
+
+### broadcastMessage
+broadcastMessage는 모든 플레이어에게 메세지를 전달합니다.
+
+인자 값
+1. 텍스트
+```lua
+plugin.registerRuleTimer(6000, function()
+  godMode = false
+  game.broadcastMessage("§4[§cLAbility§4] §c무적시간이 종료되었습니다. 이제 데미지를 입습니다.")
+end)
+```
+
+### isAbilityItem
+isAbilityItem는 능력 발동 아이템을 체크하는 중요한 함수입니다.\
+능력 발동 아이템 통일 여부가 true일 경우, 통일된 아이템과 같은지 비교합니다.\
+false일 경우에는 해당 함수에 작성된 아이템과 비교합니다.
+
+인자 값
+1. 확인할 아이템
+2. 능력 발동 대상 아이템
+```lua
+function playerClick(ability, event)
+  if event:getItem() ~= nil then
+    if game.isAbilityItem(event:getItem(), "SHEARS") then
+      game.sendMessage(event:getPlayer(), "가위에 베였습니다.")
+      event:getPlayer():damage(1)
+    end
+  end
+end
+```
+
+### eliminatePlayer
+eliminatePlayer는 대상 플레이어를 탈락시킵니다.
+
+인자 값
+1. 대상 플레이어
+```lua
+function playerDead(ability, event)
+  game.eliminatePlayer(e:getEntity())
+  game.broadcastMessage("§4[§cLAbility§4] §c" .. e:getEntity():getName() .. "님이 탈락하셨습니다.")
+end
+```
+
+### endGame
+endGame는 게임을 종료시킵니다.
+```lua
+function playerDead(ability, event)
+  local players = util.getTableFromList(game.getPlayers())
+  if #players < 2 then game.endGame() end
+end
+```
+
+### setOnGameEndFunction
+setOnGameEndFunction는 게임 종료 시 실행할 함수를 설정합니다.
+
+인자 값
+1. 실행할 함수
+```lua
+game.setOnGameEndFunction(function () 
+  if border ~= nil then
+    border:setSize(1000000)
+    border:setCenter(0, 0)
+  end
+end)
+```
