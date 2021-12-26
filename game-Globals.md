@@ -1,4 +1,3 @@
-## game Globals
 해당 문서에서는 game Globals의 사용법을 알려드립니다.
 game Globals은 하위 함수들이 게임과 관련된 내용으로 구성되어있습니다.
 ```lua
