@@ -46,4 +46,98 @@ Lua는 다음과 같은 문법적 특징을 지닙니다.
 * newInstance : Java / Bukkit API 클래스의 오브젝트를 생성하는데 사용됩니다.
 * require : 특정 lua파일이 팔요할 때 사용합니다.
 
-함수들과 globals의 사용법은 다른 문서에서 확인 가능합니다.
+함수들과 globals의 사용법은 다른 문서에서 확인 가능합니다.\
+Bukkit API를 확인하고 싶으신 경우, [Bukkit API](https://hub.spigotmc.org/javadocs/bukkit/index.html)를 참조해주세요.
+
+### How to make ability
+LAbility에서 능력을 추가하기 위해서는 최소한 2가지의 파일이 필요합니다.
+#### data.yml
+```yaml
+id: 'LA-001' #ID를 입력합니다. 플러그인 내에서 해당 ID로 능력을 구분하니 ID가 다른 능력과 겹치지 않도록 해주세요.
+type: '테스트' #능력의 타입을 정합니다.
+name: '테스트 데이터' #능력의 이름을 정합니다.
+rank: 'A' #능력의 랭크를 정합니다.
+description: | 
+    테스트 데이터입니다.
+    자신에게 재생 2 효과를 무한정으로 부여합니다.
+#능력의 설명을 입력합니다.
+#능력의 설명은 | 문자 다음 줄에서 입력할 수 있습니다.
+#이 때, 반드시 개행이 이루어져야 합니다.
+#작성이 어렵다면 YML 에디터를 사용해주세요.
+```
+data.yml 파일은 능력의 이름, 설명 등 기본적인 내용이 입력되는 파일입니다.\
+만약 id에 'HIDDEN'이 포함될 경우, 능력 추첨에서 제외됩니다.\
+만약 항목이 하나라도 입력되지 않으면, 능력이 로드되지 않습니다.
+
+#### main.lua
+ - 20 틱의 재생 2 효과 부여 (반복 딜레이: 20 틱)
+```lua
+function main(abilityData)
+  local effect = import("$.potion.PotionEffectType")
+  plugin.addPassiveScript(abilityData, 20, function(p)
+    p:addPotionEffect(newInstance("$.potion.PotionEffect", {effect.REGENERATION, 20, 1}))
+  end)
+end
+```
+
+ - 플레이어 타격 시 자신에게 100 틱의 재생 2 효과 부여 (재발동 대기시간: 500 틱)
+```lua
+function main(abilityData)
+  local effect = import("$.potion.PotionEffectType")
+  plugin.registerEvent(abilityData, "EntityDamageByEntityEvent", 500, function(a, e)
+    if e:getDamager():getType():toString() == "PLAYER" then
+      if game.checkCooldown(e:getDamager(), a, 0) then
+        e:getDamager():addPotionEffect(newInstance("$.potion.PotionEffect", {effect.REGENERATION, 100, 1}))
+      end
+    end
+  end)
+end
+```
+main.lua 파일은 능력을 구현하는 파일입니다.\
+Lua(루아) 언어를 통해 구현이 가능하며, 파일에는 **main(abilityData)** 함수가 무조건 존재해야합니다.\
+Lua의 추가 API는 1순위는 본 위키를 기반으로 작성되며, 2순위는 Lukkit ( Docs : https://docs.lukkit.net/ )을 기반으로 작성됩니다.
+
+### How to make rule
+LAbility에서 룰을 생성하기 위해서는 최소한 1개의 파일이 필요합니다.
+#### rule.lua
+ - 플레이어 타격 시 자신에게 100 틱의 재생 2 효과 부여 (재발동 대기시간: 500 틱)
+```lua
+function rule()
+  local material = import("$.Material") -- 건들면 안됨!
+  
+  plugin.raffleAbilityOption(true) -- 시작 시 능력을 추첨할 지 결정합니다.
+  plugin.skipYesOrNoOption(true) -- 플레이어에게 능력 재설정을 가능하게 할 것인지 정합니다.
+  plugin.abilityAmountOption(1, false) -- 능력의 추첨 옵션입니다. 숫자로 능력의 추첨 개수를 정하고, true/false로 다른 플레이어와 능력이 중복될 수 있는지를 정합니다. 같은 플레이어에게는 중복된 능력이 적용되지 않습니다.
+  plugin.abilityItemOption(false, material.IRON_INGOT) -- 능력 발동 아이템 옵션입니다. true/false로 모든 능력의 발동 아이템을 통일 할 것인지 정하고, Material을 통해 통일할 아이템을 설정합니다.
+  plugin.abilityCheckOption(true) -- 능력 확인 옵션입니다. 플레이어가 자신의 능력을 확인할 수 있는 지 정합니다.
+  plugin.cooldownMultiplyOption(1.0) -- 능력 쿨타임 옵션입니다. 해당 값만큼 쿨타임 값에 곱해져 적용됩니다. (예: 0.5일 경우 쿨타임이 기본 쿨타임의 50%, 2.0일 경우 쿨타임이 기본 쿨타임의 200%)
+  
+  -- 사망 시 탈락
+  plugin.registerRuleEvent("PlayerDeathEvent", function(e)
+    if e:getEntity():getType():toString() == "PLAYER" then
+      local isPlayer = game.getPlayerAbility(e:getEntity())
+      if isPlayer ~= nil then
+        game.eliminatePlayer(e:getEntity())
+        e:getEntity():getWorld():strikeLightningEffect(e:getEntity():getLocation())
+        game.broadcastMessage("§4[§cLAbility§4] §c" .. e:getEntity():getName() .. "님이 탈락하셨습니다.")
+        game.sendMessage(e:getEntity(), "§4[§cLAbility§4] §c사망으로 인해 탈락하셨습니다.")
+        
+        local players = util.getTableFromList(game.getPlayers())
+        if #players == 1 then
+          game.broadcastMessage("§6[§eLAbility§6] §e게임이 종료되었습니다.")
+          game.broadcastMessage("§6[§eLAbility§6] §e" .. players[1]:getPlayer():getName() .. "님이 우승하셨습니다!")
+          game.endGame()
+        elseif #players < 1 then
+          game.broadcastMessage("§6[§eLAbility§6] §e게임이 종료되었습니다.")
+          game.broadcastMessage("§6[§eLAbility§6] §e우승자가 없습니다.")
+          game.endGame()
+        end
+      end
+    end
+  end)
+end
+```
+rule.lua 파일은 룰을 구현하는 파일입니다.\
+Lua(루아) 언어를 통해 구현이 가능하며, 파일에는 **rule()** 함수가 무조건 존재해야합니다.\
+Lua의 추가 API는 1순위는 본 위키를 기반으로 작성되며, 2순위는 Lukkit ( Docs : https://docs.lukkit.net/ )을 기반으로 작성됩니다.
+
