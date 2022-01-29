@@ -35,33 +35,24 @@ end
 
 ### checkCooldown
 checkCooldown는 능력 발동을 확인 하고, 재사용 대기시간을 관리하는 중요한 함수입니다.
+다음 조건을 모두 만족해야 값이 true로 반환되며, 하나라도 불만족시 false가 출력됩니다.
+1. 스크립트 주인 플레이어 / 확인 대상 플레이어가 동일인일 경우
+2. 확인 대상 플레이어가 인자값의 능력을 보유 중인 경우
+3. 능력의 함수 ID의 재사용 대기시간이 종료된 경우
 
 인자 값
-1. 재사용 대기시간 적용 대상 플레이어
-2. 재사용 대기시간 적용 대상 플레이어의 능력
-3. 재사용 대기시간 적용 액티브 함수의 순서
+1. 스크립트 주인 플레이어
+2. 확인 대상 플레이어
+3. 시전 능력
+4. 시전 능력의 ID
 ```lua
-local effect = import("$.potion.PotionEffectType")
-	
-plugin.registerEvent(abilityData, "PlayerItemConsumeEvent", 0, function(a, e)
-  if e:getItem():getType():toString() == "COOKED_PORKCHOP" or e:getItem():getType():toString() == "PORKCHOP" then
-    if game.checkCooldown(e:getPlayer(), a, 0) then
-      e:getPlayer():addPotionEffect(newInstance("$.potion.PotionEffect", {effect.BLINDNESS, 100, 0}))
+function panelty(LAPlayer, event, ability, id)
+  if event:getItem():getType():toString() == "COOKED_PORKCHOP" or event:getItem():getType():toString() == "PORKCHOP" then
+    if game.checkCooldown(LAPlayer, game.getPlayer(event:getPlayer()), ability, id) then
+      event:getPlayer():addPotionEffect(newInstance("$.potion.PotionEffect", {effect.BLINDNESS, 100, 0}))
     end
   end
-end)
-	
-plugin.registerEvent(abilityData, "PlayerInteractEvent", 2000, function(a, e)
-  if e:getAction():toString() == "RIGHT_CLICK_AIR" or e:getAction():toString() == "RIGHT_CLICK_BLOCK" then
-    if e:getItem() ~= nil then
-      if game.isAbilityItem(e:getItem(), "CARROT_ON_A_STICK") then
-        if game.checkCooldown(e:getPlayer(), a, 1) then
-          e:getPlayer():addPotionEffect(newInstance("$.potion.PotionEffect", {effect.SPEED, 800, 0}))
-        end
-      end
-    end
-  end
-end)
+end
 ```
 
 ### changeAbility
@@ -98,6 +89,16 @@ function playerDead(ability, event)
     game.removeAbility(damager, playerAbilities[1], false)
   end
 end
+```
+
+### removeAbilityAsID
+removeAbilityAsID는 능력의 ID로 플레이어의 능력을 제거하는 함수입니다.
+
+인자 값
+1. 대상 플레이어
+2. 대상 플레이어의 제거할 능력 ID
+```lua
+game.removeAbilityAsID(player, "LA-HS-010")
 ```
 
 ### addAbility
@@ -139,6 +140,33 @@ getPlayerAbility는 플레이어의 능력 리스트를 가져옵니다.\
 ```lua
 function playerDead(ability, event)
   local abilityList = util.getTableFromList(game.getPlayerAbility())
+end
+```
+
+### sendActionBarMessage
+sendActionBarMessage는 플레이어의 액션 바에 메세지를 출력합니다.
+
+인자 값
+1. 대상 플레이어
+2. 텍스트
+```lua
+function playerHit(ability, event)
+  local damagee = damageEvent:getEntity()
+  local damager = damageEvent:getDamager()
+  if damagee:getType():toString() == "PLAYER" and damager:getType():toString() == "PLAYER" 
+    game.sendActionBarMessage(damagee, "나를 때린 플레이어 : " .. damager:getName())
+  end
+end
+```
+
+### sendActionBarMessageToAll
+sendActionBarMessageToAll는 모든 플레이어의 액션 바에 메세지를 출력합니다.
+
+인자 값
+1. 텍스트
+```lua
+function seeker(player)
+  game.sendActionBarMessageToAll("술래 : " .. player:getName())
 end
 ```
 
@@ -207,18 +235,4 @@ function playerDead(ability, event)
   local players = util.getTableFromList(game.getPlayers())
   if #players < 2 then game.endGame() end
 end
-```
-
-### setOnGameEndFunction
-setOnGameEndFunction는 게임 종료 시 실행할 함수를 설정합니다.
-
-인자 값
-1. 실행할 함수
-```lua
-game.setOnGameEndFunction(function () 
-  if border ~= nil then
-    border:setSize(1000000)
-    border:setCenter(0, 0)
-  end
-end)
 ```
