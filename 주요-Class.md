@@ -29,7 +29,7 @@ ability.abilityRank
 ability.abilityDesc
 ```
 
-#### sync(useSync) : **v0.8 ~**
+#### sync(useSync) : v0.8 ~
 능력 스크립트를 실시간으로 리로드할 지 결정합니다.\
 Init 함수에서 사용해주세요.
 
@@ -170,7 +170,7 @@ rule.ruleName
 rule.ruleDesc
 ```
 
-#### sync(useSync) : **v0.8 ~**
+#### sync(useSync) : v0.8 ~
 룰 스크립트를 실시간으로 리로드할 지 결정합니다.\
 Init 함수에서 사용해주세요.
 
