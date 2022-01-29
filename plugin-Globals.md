@@ -19,116 +19,40 @@ getPlugin는 해당 플러그인을 불러올 수 있습니다.\
 pluginInstance = plugin.getPlugin()
 ```
 
+#### requireDataPack
+requireDataPack는 게임에 필요한 리소스팩을 자동으로 불러올 떄 사용합니다.\
+인자 값
+1. 리소스팩 이름 (Key 형태로 저장되어, 중복된 이름의 리소스팩이 있을 경우 추가되지 않습니다.)
+2. 리소스팩 URL (접속 시 바로 다운로드가 되어야 합니다.)
+```lua
+plugin.requireDataPack("HearthStone", "https://blog.kakaocdn.net/dn/sAeFO/btrrxXWPS5C/aODIDmfwRB3boWzAlG6Wo1/HearthStone.zip?attach=1&knm=tfile.zip")
+```
+
 ***
 
-### 능력 관련
+### 룰/능력 관련
 #### registerEvent
 registerEvent는 능력의 주요 액티브 기능을 담당합니다.\
-등록된 이벤트가 발생할 경우, 해당 LuaFunction을 실행합니다.
+등록된 이벤트가 발생할 경우, 스크립트의 onEvent를 호출합니다.
 
 인자 값
 1. 해당 기능을 가질 능력 (대개 main에서 전달받습니다.)
-2. 발동되는 이벤트
-3. 발동 후 재발동 대기시간 (단위  : 1/20초)
-4. 발동 시 실행할 함수 (인자 값으로 1, 2번의 인자값을 받습니다. 즉, 발동된 능력과 이벤트를 전달받습니다.)
+2. 함수 ID
+3. 발동되는 이벤트
+4. 발동 후 재발동 대기시간 (단위 : 틱, 1/20초)
 ```lua
-material = import("$.Material")
-effect = import("$.potion.PotionEffectType")
-
-function penalty(ability, event)
-  if event:getItem():getType() == material.COOKED_PORKCHOP or event:getItem():getType() == material.PORKCHOP then
-    if game.checkCooldown(event:getPlayer(), ability, 0) then
-      local potionEffect = newInstance("$.potion.PotionEffect", { effect.BLINDNESS, 100, 0 } )
-      event:getPlayer():addPotionEffect(potionEffect)
-    end
-  end
-end
-
-plugin.registerEvent(abilityData, "PlayerItemConsumeEvent", 0, penalty)
+plugin.registerEvent(abilityData, "HS016-cancelGetItem", "EntityPickupItemEvent", 0)
 ```
 
-#### addPassiveScript
-addPassiveScript는 능력의 주요 패시브 기능을 담당합니다.\
-게임 시작후 바로 발동되며, 이후 딜레이마다 반복됩니다.
-
-인자 값
-1. 해당 기능을 가질 능력 (대개 main에서 전달받습니다.)
-2. 발동 후 재발동 대기시간 (단위  : 1/20초) 이 때 값이 0일 경우, 게임 시작 / 능력 획득 시 한번만 실행되며, 이후 실행되지 않습니다.
-3. 발동 시 실행할 함수 (인자 값으로 1, 2번의 인자값을 받습니다. 즉, 발동된 능력과 이벤트를 전달받습니다.)
-```lua
-effect = import("$.potion.PotionEffectType")
-
-plugin.addPassiveScript(abilityData, 1, function(player)
-  if (player:hasPotionEffect(effect.WITHER)) then player:removePotionEffect(effect.WITHER) end
-end)
-```
-
-#### onPlayerEnd
-onPlayerEnd는 플레이어 탈락 시 실행되는 코드입니다.\
-보통 플레이어 탈락 후 플레이어의 채력, 속도 등의 설정을 해제하는데 사용됩니다.
-
-인자 값
-1. 해당 기능을 가질 능력 (대개 main에서 전달받습니다.)
-2. 발동 시 실행할 함수 (인자 값으로 1, 2번의 인자값을 받습니다. 즉, 발동된 능력과 이벤트를 전달받습니다.)
-```lua
-plugin.onPlayerEnd(abilityData, function(player)
-  attribute = import("$.attribute.Attribute")
-
-  p:getPlayer():getAttribute(attribute.GENERIC_MAX_HEALTH):setBaseValue(p:getPlayer():getAttribute(attribute.GENERIC_MAX_HEALTH):getDefaultValue())
-end)
-```
-
-***
-
-### 룰 관련
 #### registerRuleEvent
 registerRuleEvent는 룰의 주요 기능을 담당합니다.\
-등록된 이벤트가 발생할 경우, 해당 LuaFunction을 실행합니다.
+등록된 이벤트가 발생할 경우, 스크립트의 onEvent를 호출합니다.
 
 인자 값
-1. 발동되는 이벤트
-2. 발동 시 실행할 함수 (인자 값으로 1, 2번의 인자값을 받습니다. 즉, 발동된 능력과 이벤트를 전달받습니다.)
+1. 함수 ID
+2. 발동되는 이벤트
 ```lua
-godMode = true
-
-plugin.registerRuleEvent("EntityDamageEvent", function(e)
-  if e:getEntity():getType():toString() == "PLAYER" and godMode then
-   e:setCancelled(true)
-  end
-end)
-```
-
-#### registerRuleTimer
-registerRuleTimer는 룰의 주요 기능을 담당합니다.\
-게임 시작 후 설정한 시간이 지나면, 해당 LuaFunction을 실행합니다.
-
-인자 값
-1. 실행 시간 (단위  : 1/20초)
-2. 실행할 함수 (인자 값으로 1, 2번의 인자값을 받습니다. 즉, 발동된 능력과 이벤트를 전달받습니다.)
-```lua
-godMode = true
-
-plugin.registerRuleTimer(6000, function()
-  godMode = false
-  game.broadcastMessage("§4[§cLAbility§4] §c무적시간이 종료되었습니다. 이제 데미지를 입습니다.")
-end)
-```
-
-#### registerRuleLoopTimer
-registerRuleLoopTimer는 룰의 주요 기능을 담당합니다.\
-일정 시간마다 해당 LuaFunction을 실행합니다. 게임이 종료될 때 까지 반복됩니다.
-
-인자 값
-1. 반복 실행 시간 (단위  : 1/20초)
-2. 게임 시작 시 1회 실행 여부
-3. 실행할 함수 (인자 값으로 1, 2번의 인자값을 받습니다. 즉, 발동된 능력과 이벤트를 전달받습니다.)
-```lua
-timeCount = 1
-plugin.registerRuleLoopTimer(6000, false, function()
-  godMode = false
-  game.broadcastMessage("§2[§aLAbility§2] §a게임 시작 " .. (timeCount * 5) .. "분 경과")
-  timeCount = timeCount + 1
-end)
+plugin.registerRuleEvent("PlayerDeathEvent", "eliminate")
 ```
 
 ***
@@ -181,6 +105,15 @@ abilityCheckOption는 플레이어가 능력을 확인할 수 있는지 여부�
 plugin.abilityCheckOption(true)
 ```
 
+#### skipInformationOption
+skipInformationOption는 능력 추첨 / 게임 시작 안내 등의 모든 시작과정을 스킵하고 게임을 시작할 것인지 정합니다.
+
+인자 값
+1. 시작과정 스킵 여부
+```lua
+plugin.skipInformationOption(false)
+```
+
 #### cooldownMultiplyOption
 cooldownMultiplyOption는 능력 액티브 재사용 대기시간에 대한 옵션입니다.
 
@@ -188,4 +121,14 @@ cooldownMultiplyOption는 능력 액티브 재사용 대기시간에 대한 옵�
 1. 재사용 대기시간 배율
 ```lua
 plugin.cooldownMultiplyOption(1.0)
+```
+
+#### setResourcePackPort
+setResourcePackPort는 리소스팩의 포트를 설정합니다.\
+리소스팩을 유저들에게 지급할 때, 서버 컴퓨터가 웹 서버가 되기 때문에 **여기에 입력되는 포트는 서버컴퓨터에 해당 포트가 포트포워딩이 되어있어야 합니다.**
+
+인자 값
+1. 포트
+```lua
+plugin.setResourcePackPort(13365)
 ```
